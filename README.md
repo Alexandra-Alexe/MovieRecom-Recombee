@@ -1,30 +1,45 @@
 # MovieRecom-Recombee
 
-Hybrid movie recommendation system using Recombee and LLM-based semantic enrichment.
+Sistem hibrid de recomandare de filme bazat pe Recombee și îmbogățirea semantică a metadatelor utilizând modele lingvistice (LLM).
 
-## Project objective
+## Obiectivul proiectului
 
-Evaluate the impact of LLM-generated semantic movie attributes on the performance of a hybrid recommendation system.
+Evaluarea impactului atributelor semantice generate de LLM asupra performanței unui sistem hibrid de recomandare, prin compararea configurațiilor cu și fără îmbogățire semantică.
 
 ## Dataset
 
-MovieLens 32M — a reproducible subset of 5,000 movies selected through proportional stratified random sampling based on average rating and popularity.
+Proiectul utilizează un subset MovieLens 32M, obținut prin eșantionare aleatorie stratificată proporțională, în funcție de ratingul mediu și popularitatea filmelor.
 
-- 5,000 movies
-- 200,496 users
-- 5,143,803 ratings
-- 304,605 tag records
+| Indicator | Valoare |
+|---|---:|
+| Filme | 5.000 |
+| Utilizatori | 200.496 |
+| Ratinguri | 5.143.803 |
+| Înregistrări de tip tag | 304.605 |
+| Filme cu atribute generate de AI | 4.993 |
+| Acoperire semantică | 99,86% |
 
-## Technologies
+## Tehnologii utilizate
 
 - Python
 - Pandas, NumPy, Matplotlib, Scikit-learn
-- Google Gemini API
+- Google Gemini 2.5 Flash
 - Recombee API
 
-## Setup
+## Structura proiectului
 
-Create a virtual environment and install the dependencies:
+- `src/` — analiza, preprocesarea și vizualizarea datelor.
+- `src/enrichment/` — procesarea semantică prin Gemini Batch API.
+- `src/experiments/` — experimentul pilot și validarea preliminară.
+- `data/raw/` — datasetul original.
+- `data/processed/` — rezultate intermediare.
+- `data/final/` — datele finale pentru integrare și evaluare.
+- `docs/` — documentația metodologică.
+- `reports/figures/` — graficele rezultate din analiza datelor.
+
+## Instalare și configurare
+
+Crearea mediului virtual și instalarea dependențelor:
 
 ```bash
 python3 -m venv .venv
@@ -32,9 +47,9 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Download MovieLens 32M from https://grouplens.org/datasets/movielens/32m/ and extract it into `data/raw/ml-32m/`.
+Pentru reproducerea preprocesării, se descarcă datasetul [MovieLens 32M](https://grouplens.org/datasets/movielens/32m/) și se extrage în directorul `data/raw/ml-32m/`.
 
-Run the preprocessing scripts in the following order:
+Scripturile se execută în următoarea ordine:
 
 ```bash
 python src/analyze_dataset.py
@@ -42,22 +57,56 @@ python src/preprocess.py
 python src/dataset_graphics.py
 ```
 
-## Project status
+## Îmbogățirea semantică
 
-- [x] Exploratory data analysis
-- [x] Stratified movie selection
-- [x] Dataset validation and visualization
-- [ ] Gemini semantic enrichment adaptation
-- [ ] Recombee integration
-- [ ] Cold-start strategy
-- [ ] Comparative evaluation
+Atributele semantice au fost generate utilizând Gemini 2.5 Flash, printr-un experiment pilot pe 30 de filme și procesarea celorlalte 4.970 de filme prin Batch API.
 
-The existing Gemini generator is preliminary and requires adaptation before execution.
+Au fost generate șapte categorii de atribute: `themes`, `tone`, `style`, `pace`, `setting`, `audience` și `keywords`.
 
-## Documentation
+Costul total estimat al generării a fost de aproximativ 1,59 USD.
 
-Methodological decisions, experimental results and limitations are documented in `docs/methodology.md`.
+Rezultatele existente pot fi reutilizate fără apeluri suplimentare către Gemini. Regenerarea atributelor necesită configurarea unei chei `GEMINI_API_KEY` în fișierul `.env`.
 
-## Security
+## Date finale
 
-API keys, raw datasets, generated datasets and local virtual environments are excluded from version control.
+Directorul `data/final/` conține:
+
+| Fișier | Descriere |
+|---|---|
+| `movies_enriched.csv` | Catalogul celor 5.000 de filme, cu metadate originale și atribute semantice generate de AI. |
+| `ratings_subset.csv.gz` | Cele 5.143.803 ratinguri, comprimate fără pierderi. |
+| `selected_movie_ids.csv` | Identificatorii filmelor selectate, pentru reproductibilitate. |
+| `MOVIELENS_LICENSE.txt` | Documentația și licența datasetului original. |
+
+Aceste fișiere reprezintă datele de intrare pentru integrarea Recombee și evaluarea comparativă. Separarea datelor de antrenare și testare, precum și adaptarea la schema Recombee, vor fi realizate în etapa următoare.
+
+## Stadiul proiectului
+
+- [x] Analiza exploratorie a datelor
+- [x] Selecția stratificată a subsetului
+- [x] Validarea și vizualizarea datelor
+- [x] Experimentul pilot Gemini
+- [x] Îmbogățirea semantică a catalogului
+- [x] Construirea datasetului final
+- [ ] Separarea datelor de antrenare și testare
+- [ ] Integrarea Recombee
+- [ ] Implementarea strategiei cold-start
+- [ ] Evaluarea comparativă a recomandărilor
+
+## Documentație și securitate
+
+Metodologia, deciziile experimentale, rezultatele și limitările sunt descrise în `docs/methodology.md`.
+
+Cheile API, datasetul original, rezultatele intermediare și mediile virtuale sunt excluse din versionare.
+
+Datele finale sunt destinate colaborării și reproducerii experimentelor, cu respectarea condițiilor de licențiere MovieLens.
+
+## Sursa datelor și licențiere
+
+Datele provin din MovieLens 32M, furnizat de GroupLens Research, University of Minnesota.
+
+Subsetul și datele transformate sunt distribuite conform condițiilor originale, disponibile în `data/final/MOVIELENS_LICENSE.txt`.
+
+Referință bibliografică:
+
+Harper, F. M., & Konstan, J. A. (2015). The MovieLens Datasets: History and Context. ACM Transactions on Interactive Intelligent Systems, 5(4), 19:1–19:19. https://doi.org/10.1145/2827872

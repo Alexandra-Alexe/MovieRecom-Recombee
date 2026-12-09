@@ -1,52 +1,41 @@
 # Sistem hibrid de recomandare de filme cu Recombee și LLM
 
-## 1. Sursa datelor
+## 1. Obiectivul proiectului
 
-Proiectul utilizează datasetul MovieLens 32M, care conține:
+Evaluarea impactului atributelor semantice generate de un model lingvistic asupra performanței unui sistem hibrid de recomandare bazat pe Recombee.
 
-- 87.585 de filme;
-- 32.000.204 ratinguri;
-- 2.000.072 de înregistrări de tip tag.
+Se urmărește combinarea informațiilor descriptive despre filme cu interacțiunile utilizatorilor, precum și atenuarea problemelor asociate metadatelor incomplete și fenomenului cold-start.
 
-Fișierele principale utilizate sunt `movies.csv`, `ratings.csv` și `tags.csv`.
+## 2. Dataset și selecția subsetului
 
-## 2. Analiza exploratorie a datelor
+Proiectul utilizează MovieLens 32M, care conține 87.585 de filme, 32.000.204 ratinguri și 2.000.072 de înregistrări de tip tag.
 
-Analiza inițială a evidențiat o distribuție dezechilibrată a popularității filmelor:
+Analiza exploratorie a evidențiat o distribuție dezechilibrată a popularității: mediana numărului de ratinguri per film este 5, iar 36.262 de filme nu au taguri.
 
-- 63,51% dintre filme au mai puțin de 10 ratinguri, inclusiv filmele fără evaluări;
-- mediana numărului de ratinguri per film este 5;
-- 3.153 de filme nu au ratinguri;
-- 36.262 de filme nu au tag-uri.
+Pentru reducerea complexității computaționale, a fost selectat un subset de 5.000 de filme prin eșantionare aleatorie stratificată proporțională, utilizând:
 
-Aceste caracteristici justifică necesitatea unei selecții controlate a subsetului de lucru.
+- Ratingul mediu al filmului.
+- Popularitatea, exprimată prin numărul de ratinguri.
 
-## 3. Strategia de selecție a subsetului
+Pragul minim de 10 ratinguri per film a determinat o populație eligibilă de 31.961 de filme. Acesta reprezintă un compromis între diversitatea catalogului și disponibilitatea interacțiunilor necesare filtrării colaborative.
 
-Pentru reducerea complexității computaționale și facilitarea integrării cu Recombee, a fost selectat un subset de 5.000 de filme.
+Selecția utilizează `random_state=42`, iar identificatorii filmelor sunt salvați pentru reproductibilitate.
 
-Metoda utilizată este eșantionarea aleatorie stratificată proporțională (Proportional Stratified Random Sampling), pe baza a două dimensiuni:
+## 3. Validarea subsetului
 
-- ratingul mediu al filmului;
-- popularitatea, exprimată prin numărul de ratinguri primite.
+| Indicator | Valoare |
+|---|---:|
+| Filme | 5.000 |
+| Utilizatori | 200.496 |
+| Ratinguri | 5.143.803 |
+| Înregistrări de tip tag | 304.605 |
+| Filme fără taguri | 557 |
+| Filme fără an identificat | 24 |
+| Filme fără genuri specificate | 110 |
 
-A fost impus un prag minim de 10 ratinguri per film, rezultând o populație eligibilă de 31.961 de filme.
+Distribuția ratingurilor medii:
 
-Pragul reprezintă un compromis între diversitatea catalogului și disponibilitatea interacțiunilor necesare filtrării colaborative.
-
-Selecția utilizează un seed fix (`random_state=42`), iar identificatorii filmelor sunt salvați pentru asigurarea reproductibilității experimentelor.
-
-## 4. Validarea subsetului
-
-Subsetul rezultat conține:
-
-- 5.000 de filme;
-- 5.143.803 ratinguri;
-- 304.605 înregistrări de tip tag;
-- 4.443 de filme cu tag-uri;
-- 557 de filme fără tag-uri.
-
-| Categoria ratingului mediu | Filme eligibile (%) | Subset (%) |
+| Categorie | Populație eligibilă (%) | Subset (%) |
 |---|---:|---:|
 | Foarte slab cotate | 0,38 | 0,38 |
 | Slab cotate | 10,07 | 10,04 |
@@ -54,98 +43,83 @@ Subsetul rezultat conține:
 | Bine cotate | 26,47 | 26,48 |
 | Foarte bine cotate | 0,00 | 0,00 |
 
-Diferența maximă observată între distribuțiile ratingurilor medii, la precizia de raportare utilizată, este de 0,03 puncte procentuale.
+Diferența maximă dintre distribuțiile ratingurilor medii este de 0,03 puncte procentuale la precizia de raportare utilizată, iar pentru distribuția genurilor este de aproximativ 0,58 puncte procentuale.
 
-Distribuția popularității este, de asemenea, păstrată cu diferențe minime.
+Numărul mediu de filme evaluate per utilizator este 25,66, cu o mediană de 12. Aproximativ 85,35% dintre utilizatori au evaluat cel puțin cinci filme.
 
-## 5. Limitări și bias de selecție
+Graficele rezultate sunt disponibile în `reports/figures/`.
 
-Subsetul nu este complet lipsit de bias, deoarece pragul de minimum 10 ratinguri exclude filmele foarte puțin evaluate.
+## 4. Îmbogățirea semantică
 
-Această alegere este justificabilă pentru componenta collaborative filtering, iar selecția stratificată păstrează distribuțiile populației eligibile.
+### Model și configurare
 
-Absența filmelor cu rating mediu peste 4,5 este o consecință a pragului minim de evaluări, nu a excluderii deliberate a filmelor foarte bine cotate.
+A fost selectat Google Gemini 2.5 Flash datorită costului redus, suportului pentru răspunsuri JSON structurate și rezultatelor comparabile obținute anterior cu GPT, Gemini și Claude într-o cercetare preliminară.
 
-Reprezentativitatea în raport cu genurile, anii de lansare și activitatea utilizatorilor necesită validare suplimentară.
+Alegerea este pragmatică și nu presupune superioritatea modelului față de alternative.
 
-## 6. Îmbogățirea semantică utilizând LLM-uri
+Modelul primește titlul, anul lansării, genurile și tagurile originale ale filmului, limitate la 30 de taguri și 1.500 de caractere. Ratingurile și indicatorii de popularitate nu sunt incluși în prompt.
 
-Metadatele originale sunt limitate la titlu, genuri, an și tag-uri furnizate de utilizatori.
+Sunt generate șapte categorii semantice:
 
-În subsetul selectat, 11,14% dintre filme nu dispun de tag-uri. Această limitare motivează utilizarea modelelor lingvistice pentru extinderea caracteristicilor descriptive.
+- `themes` — teme narative și conceptuale;
+- `tone` — atmosferă emoțională;
+- `style` — stil cinematografic și narativ;
+- `pace` — ritm narativ;
+- `setting` — context geografic, istoric sau ficțional;
+- `audience` — interesele publicului potențial;
+- `keywords` — concepte semantice distinctive.
 
-Atributele semantice propuse sunt:
+Configurația utilizează temperatura 0,2, thinking dezactivat, maximum 1.024 de tokeni de ieșire și maximum cinci atribute per categorie, în limba engleză.
 
-- themes;
-- tone;
-- style;
-- pace;
-- setting;
-- audience;
-- keywords.
+Modelul este instruit să evite informațiile nejustificate și să returneze categorii goale în caz de incertitudine.
 
-Atributele vor fi generate offline, salvate într-un format structurat și reutilizate fără apeluri repetate către API.
+### Experiment pilot și procesare completă
 
-Se va urmări reducerea riscului de generare a informațiilor incorecte, în special pentru filmele obscure sau cu metadate insuficiente.
+Pilotul a inclus 30 de filme, dintre care 20 cu taguri originale și 10 fără taguri, selectate reproductibil cu seed-ul 42.
 
-## 7. Obiectiv experimental
+Toate răspunsurile pilotului au fost valide structural, cu o medie de 26,37 atribute distincte per film.
 
-Se urmărește evaluarea impactului îmbogățirii semantice asupra performanței sistemului hibrid de recomandare.
+Celelalte 4.970 de filme au fost procesate prin Gemini Batch API, utilizând același model, prompt și parametri de generare.
 
-Vor fi comparate configurații cu și fără atribute generate de LLM, utilizând același subset, aceleași interacțiuni de antrenare și aceleași condiții de evaluare.
+### Rezultate finale
 
-Metricile propuse sunt Precision@K și Recall@K.
+| Indicator | Valoare |
+|---|---:|
+| Filme în datasetul final | 5.000 |
+| Filme cu atribute generate | 4.993 |
+| Răspunsuri valide, fără atribute | 5 |
+| Răspunsuri blocate de filtrele Gemini | 2 |
+| Acoperire semantică | 99,86% |
+| Media atributelor distincte per film | 25,77 |
+| Deviația standard | 3,70 |
+| Tokeni de intrare | 1.381.155 |
+| Tokeni de ieșire | 1.101.794 |
+| Cost total estimat | 1,593751 USD |
 
-Îmbunătățirea performanței reprezintă o ipoteză care trebuie validată experimental, nu un rezultat deja demonstrat pentru sistemul Recombee.
+Filmele fără atribute sunt păstrate în catalog, fără completarea artificială a caracteristicilor lipsă. Coloana `enrichment_status` diferențiază răspunsurile cu atribute, răspunsurile goale și cele blocate.
 
-## 8. Proveniența codului
+Rezultatele sunt salvate în `gemini_movie_attributes.csv`, iar combinarea cu metadatele originale produce `movies_enriched.csv`, cu 5.000 de filme și 29 de coloane.
 
-Proiectul reutilizează selectiv componente de preprocesare, îmbogățire semantică și evaluare dezvoltate anterior în cadrul unei cercetări individuale de disertație.
+## 5. Evaluarea sistemului de recomandare
 
-Proiectul comun este dezvoltat separat, cu propriul subset, propriile integrări și propriile rezultate experimentale.
+Vor fi comparate două configurații:
 
-9. Alegerea modelului lingvistic
+- **Baseline:** Recombee cu metadatele originale și interacțiunile utilizatorilor.
+- **LLM-enriched:** aceeași configurație, completată cu atributele semantice Gemini.
 
-Pentru etapa de îmbogățire semantică a fost selectat modelul Gemini 2.5 Flash.
+Se propune separarea cronologică 80/20 a ratingurilor fiecărui utilizator pentru antrenare și testare, utilizând aceleași date și condiții de evaluare în ambele configurații.
 
-Alegerea se bazează pe următoarele considerente:
+Metricile propuse sunt Precision@K, Recall@K și NDCG@K.
 
-Rezultatele similare obținute în experimentele preliminare realizate anterior cu GPT, Gemini și Claude.
+Volumul interacțiunilor importate și configurația algoritmului vor fi stabilite în funcție de posibilitățile și limitele platformei Recombee.
 
-Costul estimativ redus al procesării unui catalog de 5.000 de filme.
+Îmbunătățirea performanței reprezintă o ipoteză care urmează să fie validată experimental.
 
-Suportul pentru generarea răspunsurilor JSON conform unei scheme predefinite.
+## 6. Limitări și proveniența codului
 
-Posibilitatea reutilizării și adaptării unei implementări existente.
+- Pragul minim de 10 ratinguri introduce un bias de selecție. Subsetul reflectă populația eligibilă, nu întregul catalog MovieLens.
+- Atributele generate pot conține redundanțe, inconsistențe terminologice sau informații incorecte. Validarea structurală nu garantează corectitudinea semantică.
+- Selecția filmelor utilizează statisticile întregului dataset, iar metadatele sunt tratate ca un catalog static. Evaluarea nu reprezintă o simulare istorică strictă și poate include taguri ulterioare interacțiunilor de test.
+- Costurile sunt estimate pe baza consumului de tokeni, nu a facturii finale.
 
-Experimentele anterioare au utilizat atribute semantice generate pentru numai 100 de filme, ceea ce limitează generalizarea rezultatelor privind performanța relativă a modelelor.
-
-Alegerea Gemini reprezintă, prin urmare, o decizie pragmatică, nu o demonstrație a superiorității sale.
-
-Obiectivul proiectului nu este compararea mai multor modele lingvistice, ci măsurarea impactului îmbogățirii semantice asupra performanței sistemului hibrid de recomandare bazat pe Recombee.
-
-Atributele semantice vor fi generate o singură dată pentru catalogul selectat și salvate local, reducând costurile și asigurând consistența experimentelor ulterioare.
-
-## 10. Validarea suplimentară a subsetului
-
-Pentru verificarea reprezentativității subsetului au fost analizate distribuțiile genurilor, disponibilitatea metadatelor și activitatea utilizatorilor.
-
-Deși genurile nu au constituit un criteriu explicit de stratificare, distribuția acestora a fost păstrată cu o diferență maximă de aproximativ 0,58 puncte procentuale față de populația eligibilă.
-
-Subsetul conține 200.496 de utilizatori unici și 5.143.803 ratinguri. Numărul mediu de filme evaluate per utilizator este de aproximativ 25,66, iar mediana este de 12.
-
-Dintre utilizatori, 85,35% au evaluat cel puțin 5 filme, iar 59,22% au evaluat cel puțin 10 filme.
-
-Aceste rezultate susțin utilizarea subsetului pentru experimente de filtrare colaborativă, fără a garanta însă performanța algoritmului.
-
-Analiza disponibilității metadatelor a identificat:
-
-- 24 de filme fără an de lansare identificat;
-- 110 filme fără genuri specificate;
-- 557 de filme fără tag-uri.
-
-Aceste filme sunt păstrate în catalog, deoarece metadatele incomplete reprezintă o situație relevantă pentru investigarea contribuției îmbogățirii semantice prin LLM.
-
-Volumul interacțiunilor care vor fi importate în Recombee va fi stabilit în funcție de constrângerile tehnice și comerciale ale platformei.
-
-Graficele rezultate în urma analizei sunt salvate în directorul `reports/figures`.
+Proiectul reutilizează selectiv componente dezvoltate anterior în cadrul unei cercetări individuale de disertație, dar utilizează propriul subset, propriile integrări și propriile rezultate experimentale.
