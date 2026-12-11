@@ -2,9 +2,9 @@
 
 ## 1. Obiectivul proiectului
 
-Evaluarea impactului atributelor semantice generate de un model lingvistic asupra performanței unui sistem hibrid de recomandare bazat pe Recombee.
+Dezvoltarea unui sistem hibrid de recomandare de filme bazat pe Recombee, prin combinarea informațiilor colaborative cu metadatele originale și atributele semantice generate de un model lingvistic.
 
-Se urmărește combinarea informațiilor descriptive despre filme cu interacțiunile utilizatorilor, precum și atenuarea problemelor asociate metadatelor incomplete și fenomenului cold-start.
+Proiectul urmărește completarea metadatelor disponibile și tratarea problemelor de user cold-start și item cold-start.
 
 ## 2. Dataset și selecția subsetului
 
@@ -12,7 +12,7 @@ Proiectul utilizează MovieLens 32M, care conține 87.585 de filme, 32.000.204 r
 
 Analiza exploratorie a evidențiat o distribuție dezechilibrată a popularității: mediana numărului de ratinguri per film este 5, iar 36.262 de filme nu au taguri.
 
-Pentru reducerea complexității computaționale, a fost selectat un subset de 5.000 de filme prin eșantionare aleatorie stratificată proporțională, utilizând:
+Pentru reducerea volumului de date, a fost selectat un subset de 5.000 de filme prin eșantionare aleatorie stratificată proporțională, utilizând două criterii:
 
 - Ratingul mediu al filmului.
 - Popularitatea, exprimată prin numărul de ratinguri.
@@ -45,19 +45,17 @@ Distribuția ratingurilor medii:
 
 Diferența maximă dintre distribuțiile ratingurilor medii este de 0,03 puncte procentuale la precizia de raportare utilizată, iar pentru distribuția genurilor este de aproximativ 0,58 puncte procentuale.
 
-Numărul mediu de filme evaluate per utilizator este 25,66, cu o mediană de 12. Aproximativ 85,35% dintre utilizatori au evaluat cel puțin cinci filme.
+Numărul mediu de filme evaluate per utilizator este 25,66, cu o mediană de 12.
 
-Graficele rezultate sunt disponibile în `reports/figures/`.
+Graficele rezultate din analiza datelor sunt disponibile în `reports/figures/`.
 
 ## 4. Îmbogățirea semantică
 
 ### Model și configurare
 
-A fost selectat Google Gemini 2.5 Flash datorită costului redus, suportului pentru răspunsuri JSON structurate și rezultatelor comparabile obținute anterior cu GPT, Gemini și Claude într-o cercetare preliminară.
+A fost utilizat Google Gemini 2.5 Flash datorită eficienței procesării și suportului pentru răspunsuri JSON structurate.
 
-Alegerea este pragmatică și nu presupune superioritatea modelului față de alternative.
-
-Modelul primește titlul, anul lansării, genurile și tagurile originale ale filmului, limitate la 30 de taguri și 1.500 de caractere. Ratingurile și indicatorii de popularitate nu sunt incluși în prompt.
+Modelul primește titlul, anul lansării, genurile și tagurile originale ale filmului. Ratingurile și indicatorii de popularitate nu sunt incluși în prompt.
 
 Sunt generate șapte categorii semantice:
 
@@ -69,57 +67,133 @@ Sunt generate șapte categorii semantice:
 - `audience` — interesele publicului potențial;
 - `keywords` — concepte semantice distinctive.
 
-Configurația utilizează temperatura 0,2, thinking dezactivat, maximum 1.024 de tokeni de ieșire și maximum cinci atribute per categorie, în limba engleză.
+Configurația utilizează temperatura 0,2 și maximum cinci atribute per categorie, în limba engleză.
 
 Modelul este instruit să evite informațiile nejustificate și să returneze categorii goale în caz de incertitudine.
 
-### Experiment pilot și procesare completă
+### Generarea și validarea atributelor
 
-Pilotul a inclus 30 de filme, dintre care 20 cu taguri originale și 10 fără taguri, selectate reproductibil cu seed-ul 42.
+Generarea a fost realizată inițial pe un subset pilot de 30 de filme, dintre care 20 cu taguri originale și 10 fără taguri.
 
-Toate răspunsurile pilotului au fost valide structural, cu o medie de 26,37 atribute distincte per film.
+După validarea structurii răspunsurilor, celelalte 4.970 de filme au fost procesate prin Gemini Batch API, utilizând aceeași configurație.
 
-Celelalte 4.970 de filme au fost procesate prin Gemini Batch API, utilizând același model, prompt și parametri de generare.
-
-### Rezultate finale
+Atributele au fost normalizate textual și deduplicate.
 
 | Indicator | Valoare |
 |---|---:|
-| Filme în datasetul final | 5.000 |
-| Filme cu atribute generate | 4.993 |
-| Răspunsuri valide, fără atribute | 5 |
-| Răspunsuri blocate de filtrele Gemini | 2 |
+| Filme în catalogul final | 5.000 |
+| Filme cu atribute semantice generate | 4.993 |
+| Filme fără atribute semantice generate | 7 |
 | Acoperire semantică | 99,86% |
 | Media atributelor distincte per film | 25,77 |
-| Deviația standard | 3,70 |
-| Tokeni de intrare | 1.381.155 |
-| Tokeni de ieșire | 1.101.794 |
-| Cost total estimat | 1,593751 USD |
 
-Filmele fără atribute sunt păstrate în catalog, fără completarea artificială a caracteristicilor lipsă. Coloana `enrichment_status` diferențiază răspunsurile cu atribute, răspunsurile goale și cele blocate.
+Filmele fără atribute generate au fost păstrate în catalog, utilizând metadatele originale disponibile.
 
-Rezultatele sunt salvate în `gemini_movie_attributes.csv`, iar combinarea cu metadatele originale produce `movies_enriched.csv`, cu 5.000 de filme și 29 de coloane.
+Catalogul rezultat este salvat în `movies_enriched.csv`.
 
-## 5. Evaluarea sistemului de recomandare
+## 5. Selecția interacțiunilor și integrarea Recombee
 
-Vor fi comparate două configurații:
+Catalogul celor 5.000 de filme a fost importat în Recombee împreună cu metadatele originale și atributele semantice.
 
-- **Baseline:** Recombee cu metadatele originale și interacțiunile utilizatorilor.
-- **LLM-enriched:** aceeași configurație, completată cu atributele semantice Gemini.
+Având în vedere volumul ratingurilor disponibile și limitele platformei, au fost selectate 80.000 de ratinguri pentru componenta colaborativă.
 
-Se propune separarea cronologică 80/20 a ratingurilor fiecărui utilizator pentru antrenare și testare, utilizând aceleași date și condiții de evaluare în ambele configurații.
+Selecția a urmărit extinderea acoperirii catalogului prin:
 
-Metricile propuse sunt Precision@K, Recall@K și NDCG@K.
+- Selectarea utilizatorilor cu istorice cuprinse între 10 și 100 de ratinguri aferente catalogului.
+- Calcularea frecvenței fiecărui film în istoricul utilizatorilor eligibili.
+- Prioritizarea utilizatorilor care au evaluat filme mai rar întâlnite, utilizând media inverselor frecvențelor acestora.
+- Păstrarea istoricului complet aferent catalogului pentru fiecare utilizator selectat, în limita volumului stabilit.
 
-Volumul interacțiunilor importate și configurația algoritmului vor fi stabilite în funcție de posibilitățile și limitele platformei Recombee.
+| Indicator | Valoare |
+|---|---:|
+| Ratinguri selectate | 80.000 |
+| Utilizatori selectați | 2.122 |
+| Filme acoperite | 4.708 |
+| Acoperirea catalogului | 94,16% |
+| Filme candidate pentru item cold-start | 292 |
 
-Îmbunătățirea performanței reprezintă o ipoteză care urmează să fie validată experimental.
+Ratingurile MovieLens au fost transformate din intervalul [0,5; 5] în intervalul [-1; 1], conform formatului Recombee:
 
-## 6. Limitări și proveniența codului
+`normalized_rating = (rating - 2.75) / 2.25`
+
+Timestampurile originale ale interacțiunilor au fost păstrate.
+
+Selecția exactă a ratingurilor este disponibilă în `recombee_ratings.csv`.
+
+## 6. Strategii cold-start
+
+### 6.1. User cold-start
+
+Pentru utilizatorii fără istoric de interacțiuni, recomandările se bazează pe popularitatea și calitatea evaluată a filmelor.
+
+Au fost calculate și integrate în Recombee trei proprietăți:
+
+- `avg_rating` — media aritmetică a ratingurilor acordate fiecărui film.
+- `rating_count` — numărul total de ratinguri primite de fiecare film.
+- `weighted_rating` — scorul Bayesian ponderat.
+
+Scorul Bayesian este calculat conform formulei:
+
+`WR = (v × R + m × C) / (v + m)`
+
+unde:
+
+- `R` reprezintă ratingul mediu al filmului;
+- `v` reprezintă numărul ratingurilor filmului;
+- `C` reprezintă media globală ponderată a ratingurilor;
+- `m` reprezintă percentila 75 a numărului de ratinguri per film.
+
+Valorile obținute pentru catalogul selectat sunt:
+
+- `C = 3,554408`
+- `m = 288,25`
+
+Media globală este calculată prin ponderarea ratingului mediu al fiecărui film cu numărul său de evaluări.
+
+Utilizarea percentilei 75 permite reducerea influenței mediilor calculate pe baza unui număr mic de ratinguri.
+
+Statisticile sunt calculate folosind toate cele 5.143.803 ratinguri aferente catalogului selectat, deoarece subsetul importat în Recombee a fost construit pentru acoperirea catalogului, nu pentru reproducerea distribuției originale a popularității.
+
+Recomandările sunt generate direct în Recombee, prin logica `recombee:custom-sort`, utilizând proprietatea `weighted_rating` pentru ordonarea descrescătoare a filmelor.
+
+### 6.2. Item cold-start
+
+Pentru filmele fără ratinguri importate, sistemul utilizează similaritatea bazată pe proprietățile disponibile în catalog.
+
+Cele 292 de filme candidate pentru item cold-start au rezultat natural în urma selecției interacțiunilor, fără excluderea artificială a unor filme.
+
+| Indicator | Valoare |
+|---|---:|
+| Filme candidate pentru item cold-start | 292 |
+| Filme cu taguri originale | 238 |
+| Filme cu atribute Gemini | 291 |
+| Filme fără taguri originale, dar cu atribute Gemini | 54 |
+
+Recomandările de filme similare sunt generate prin logica Recombee `recombee:similar-properties`.
+
+Atributele semantice completează informațiile descriptive disponibile, inclusiv în situațiile în care filmele nu dispun de taguri originale MovieLens.
+
+## 7. Validarea funcțională
+
+Validarea urmărește funcționarea mecanismelor de recomandare prin scenarii reprezentative.
+
+Pentru user cold-start, recomandările generate de Recombee au coincis cu ordinea descrescătoare a scorurilor Bayesian calculate pentru catalog.
+
+Pentru item cold-start, au fost analizate două scenarii:
+
+- **Big Bully (1996)** — film cu taguri originale și atribute semantice Gemini.
+- **The Star Maker (1995)** — film fără taguri originale, dar cu atribute semantice Gemini.
+
+În ambele cazuri au fost generate recomandări de filme similare, cu suprapuneri observabile la nivelul genurilor și atributelor semantice.
+
+În cazul filmului The Star Maker, toate cele zece recomandări au prezentat cel puțin un gen și un atribut semantic comun cu filmul de referință.
+
+Validarea are caracter funcțional și calitativ, fiind orientată către demonstrarea scenariilor de utilizare.
+
+## 8. Limitări
 
 - Pragul minim de 10 ratinguri introduce un bias de selecție. Subsetul reflectă populația eligibilă, nu întregul catalog MovieLens.
-- Atributele generate pot conține redundanțe, inconsistențe terminologice sau informații incorecte. Validarea structurală nu garantează corectitudinea semantică.
-- Selecția filmelor utilizează statisticile întregului dataset, iar metadatele sunt tratate ca un catalog static. Evaluarea nu reprezintă o simulare istorică strictă și poate include taguri ulterioare interacțiunilor de test.
-- Costurile sunt estimate pe baza consumului de tokeni, nu a facturii finale.
-
-Proiectul reutilizează selectiv componente dezvoltate anterior în cadrul unei cercetări individuale de disertație, dar utilizează propriul subset, propriile integrări și propriile rezultate experimentale.
+- Selecția interacțiunilor favorizează acoperirea catalogului și nu reproduce distribuția originală a ratingurilor.
+- Atributele generate de LLM pot conține redundanțe, inconsistențe sau informații inexacte.
+- Statisticile de popularitate reflectă datele istorice MovieLens.
+- Validarea funcțională nu cuantifică acuratețea predictivă sau contribuția individuală a atributelor generate de LLM.
