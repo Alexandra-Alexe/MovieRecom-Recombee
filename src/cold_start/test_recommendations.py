@@ -1,3 +1,9 @@
+"""Smoke test for the cold-start recommendation strategies.
+
+Runs both cold-start functions against the live database and checks they
+return the requested number of movies. A quick sanity check that the
+strategies still work end to end.
+"""
 
 from pathlib import Path
 import os
@@ -7,7 +13,7 @@ from recombee_api_client.api_client import RecombeeClient, Region
 
 from recommendations import (
     recommend_for_new_user,
-    recommend_similar_movies
+    recommend_similar_movies,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,31 +26,27 @@ assert os.environ["RECOMBEE_REGION"] == "eu-west"
 client = RecombeeClient(
     os.environ["RECOMBEE_DB_NAME"],
     os.environ["RECOMBEE_PRIVATE_TOKEN"],
-    region=Region.EU_WEST
+    region=Region.EU_WEST,
 )
 
 # Test user cold-start
 print("\nUSER COLD-START")
 
-result = recommend_for_new_user(
-    client, "demo_cold_start_user", count=5
-)
+movies = recommend_for_new_user(client, "demo_cold_start_user", count=5)
 
-assert len(result["recomms"]) == 5
+assert len(movies) == 5
 
-for item in result["recomms"]:
-    print(item["values"]["title"])
+for movie in movies:
+    print(movie["title"])
 
 # Test item cold-start
 print("\nITEM COLD-START")
 
-result = recommend_similar_movies(
-    client, "124", count=5
-)
+movies = recommend_similar_movies(client, "124", count=5)
 
-assert len(result["recomms"]) == 5
+assert len(movies) == 5
 
-for item in result["recomms"]:
-    print(item["values"]["title"])
+for movie in movies:
+    print(movie["title"])
 
 print("\nBOTH FUNCTIONAL TESTS PASSED")
