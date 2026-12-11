@@ -95,6 +95,7 @@ for start in range(0, len(users), BATCH_SIZE):
 
     time.sleep(2)
 
+missing = expected_pairs - actual_pairs
 confirmed = expected_pairs & actual_pairs
 
 movies = pd.read_csv(
