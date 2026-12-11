@@ -1,3 +1,9 @@
+"""Demo: user cold-start recommendations for a brand-new user.
+
+Requests recommendations for a user with no interaction history and
+prints the resulting popular, highly rated movies. Standalone check of
+the user cold-start behavior, independent of the frontend.
+"""
 
 from pathlib import Path
 import os

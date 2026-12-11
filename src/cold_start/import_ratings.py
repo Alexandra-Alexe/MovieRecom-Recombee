@@ -1,3 +1,10 @@
+"""Import the prepared ratings into Recombee in batches.
+
+Reads the prepared rating file, validates it, skips ratings already
+present in Recombee, and uploads the rest in batches. MovieLens ratings
+(0.5-5) are mapped linearly onto Recombee's [-1, 1] scale. Requires a
+typed IMPORT confirmation before sending anything.
+"""
 
 from pathlib import Path
 import os

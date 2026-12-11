@@ -1,3 +1,10 @@
+"""Add popularity properties to the Recombee catalog.
+
+Computes a Bayesian weighted rating per movie from avg_rating and
+rating_count, then sets avg_rating, rating_count and weighted_rating as
+item properties on all 5,000 movies. The weighted_rating property powers
+the user cold-start recommendations.
+"""
 
 from pathlib import Path
 import os

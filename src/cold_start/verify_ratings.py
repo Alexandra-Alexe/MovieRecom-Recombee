@@ -1,3 +1,10 @@
+"""Verify that the imported ratings landed in Recombee.
+
+Lists every user's ratings in Recombee (with rate-limit backoff) and
+checks them against the prepared rating file: confirms all expected
+pairs are present and reports how many movies ended up without any
+rating (the cold-start items).
+"""
 
 from pathlib import Path
 import os

@@ -1,3 +1,14 @@
+"""Prepare the rating subset to import into Recombee and pick cold-start items.
+
+Selects complete user histories within an 80,000-rating budget, favoring
+users who rated less popular movies (for interaction diversity), and
+excludes users already present in Recombee. Movies left without any
+rating after the planned import become the cold-start candidates.
+
+Writes:
+- data/processed/recombee_ratings.csv  (ratings to import)
+- data/processed/cold_start_items.csv  (movies intentionally left cold)
+"""
 
 from pathlib import Path
 import os

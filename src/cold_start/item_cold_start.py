@@ -1,3 +1,10 @@
+"""Demo: item cold-start recommendations for a source movie.
+
+Prints a source movie's attributes and the content-based similar movies
+returned for it, driven purely by item properties including the LLM
+attributes. Works even for movies without any ratings. Standalone check
+of the item cold-start behavior, independent of the frontend.
+"""
 
 from pathlib import Path
 import os
