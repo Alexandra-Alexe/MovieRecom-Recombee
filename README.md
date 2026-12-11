@@ -1,130 +1,137 @@
 # MovieRecom-Recombee
 
-Sistem hibrid de recomandare de filme bazat pe Recombee și îmbogățirea semantică a metadatelor utilizând modele lingvistice (LLM).
+Sistem hibrid de recomandare de filme bazat pe Recombee, îmbogățit cu atribute semantice generate de un model lingvistic (Google Gemini). Proiectul combină filtrarea colaborativă (comportamentul utilizatorilor) cu recomandarea pe conținut (atributele filmelor), inclusiv tratarea cazurilor cold-start, și oferă o interfață de demonstrație în Streamlit.
 
-## Obiectivul proiectului
+## Ce face proiectul
 
-Dezvoltarea unui sistem de recomandare de filme care combină informațiile colaborative, reprezentate de ratingurile utilizatorilor, cu informațiile despre conținutul filmelor, completate prin atribute semantice generate de inteligența artificială.
+- Catalog de 5.000 de filme din MovieLens 32M, fiecare îmbogățit cu șapte categorii de atribute semantice generate de Gemini (`themes`, `tone`, `style`, `pace`, `setting`, `audience`, `keywords`).
+- Interacțiuni (ratinguri) importate în Recombee pentru filtrarea colaborativă.
+- Trei tipuri de recomandare:
+  - **Personalizată (hibridă)** — pentru utilizatori cu istoric; folosește comportamentul și conținutul împreună (`recombee:personal`).
+  - **User cold-start** — pentru utilizatori fără istoric; filme populare și bine cotate, după un rating ponderat bayesian.
+  - **Content-based / item cold-start** — filme similare pe baza atributelor (inclusiv cele LLM), prin `recombee:similar-properties`; funcționează și pentru filme fără niciun rating.
+- Frontend Streamlit cu postere de filme (TMDB), pentru demonstrație live.
 
-Proiectul abordează atât recomandările personalizate, cât și problemele de user cold-start și item cold-start.
-
-## Dataset
-
-Proiectul utilizează un subset MovieLens 32M, obținut prin eșantionare aleatorie stratificată proporțională în funcție de ratingul mediu și popularitatea filmelor. Selecția a fost realizată dintre filmele cu minimum 10 ratinguri.
-
-| Indicator | Valoare |
-|---|---:|
-| Filme selectate | 5.000 |
-| Utilizatori în subset | 200.496 |
-| Ratinguri disponibile | 5.143.803 |
-| Înregistrări de tip tag | 304.605 |
-| Filme cu atribute semantice generate de AI | 4.993 |
-| Acoperire semantică | 99,86% |
-
-## Tehnologii utilizate
-
-- Python
-- Pandas, NumPy, Matplotlib, Scikit-learn
-- Google Gemini 2.5 Flash
-- Gemini Batch API
-- Recombee API
-
-## Metodologie
-
-### Preprocesarea datelor
-
-Datele MovieLens au fost analizate și preprocesate pentru construirea unui catalog de 5.000 de filme, păstrând diversitatea categoriilor de rating și popularitate din populația eligibilă.
-
-Metadatele originale includ titlul, anul lansării, genurile și tagurile asociate filmelor.
-
-### Îmbogățirea semantică
-
-Metadatele filmelor au fost completate utilizând Gemini 2.5 Flash, prin generarea a șapte categorii de atribute semantice:
-
-- `themes` — teme narative și conceptuale;
-- `tone` — atmosfera emoțională;
-- `style` — stilul cinematografic;
-- `pace` — ritmul narativ;
-- `setting` — cadrul acțiunii;
-- `audience` — interesele publicului potențial;
-- `keywords` — concepte semantice distinctive.
-
-Atributele au fost generate în format JSON structurat, validate și integrate în catalogul final.
-
-### Integrarea Recombee
-
-Catalogul de filme și metadatele aferente au fost importate în Recombee.
-
-Pentru componenta colaborativă au fost selectate 80.000 de ratinguri, urmărind o acoperire cât mai extinsă a catalogului, în limitele resurselor disponibile.
-
-Selecția acoperă 4.708 filme, reprezentând 94,16% din catalog.
-
-Ratingurile au fost normalizate din intervalul [0,5; 5] în intervalul [-1; 1], păstrând timestampurile originale.
-
-## Strategii cold-start
-
-### User cold-start
-
-Pentru utilizatorii fără istoric, recomandările se bazează pe popularitatea și ratingul ponderat al filmelor.
-
-Scorul Bayesian utilizat este:
-
-`WR = (v × R + m × C) / (v + m)`
-
-unde:
-
-- `R` — ratingul mediu al filmului;
-- `v` — numărul ratingurilor filmului;
-- `C` — media globală ponderată a ratingurilor;
-- `m` — percentila 75 a numărului de ratinguri per film.
-
-Statisticile sunt calculate pe baza tuturor ratingurilor MovieLens aferente catalogului selectat.
-
-Recomandările sunt generate direct în Recombee, utilizând scorul ponderat pentru ordonarea filmelor.
-
-### Item cold-start
-
-Pentru filmele fără ratinguri importate, recomandările bazate pe conținut utilizează proprietățile disponibile în catalog, inclusiv genurile, tagurile originale și atributele semantice generate de Gemini.
-
-Mecanismul permite generarea recomandărilor de filme similare inclusiv în cazul filmelor fără taguri originale MovieLens.
-
-## Validarea sistemului
-
-Validarea urmărește funcționalitatea mecanismelor de recomandare prin testarea scenariilor de utilizare și demonstrarea rezultatelor generate prin Recombee.
+Recombee folosește implicit un ansamblu de filtrare colaborativă și recomandare pe conținut, deci sistemul este hibrid: atributele generate de LLM constituie partea de conținut.
 
 ## Structura proiectului
 
-- `src/` — analiza, preprocesarea și integrarea datelor;
-- `src/enrichment/` — îmbogățirea semantică;
-- `src/experiments/` — experimentul pilot și validarea atributelor;
-- `src/cold_start/` — implementarea strategiilor cold-start;
-- `data/final/` — datele finale utilizate în proiect;
-- `docs/` — documentația metodologică;
-- `reports/figures/` — vizualizările rezultate din analiza datelor.
+```
+src/
+├── data/            # pregătirea și analiza datelor (poate fi reorganizat)
+├── enrichment/      # generarea atributelor semantice cu Gemini (Batch API)
+├── cold_start/      # import ratinguri + popularitate, strategii cold-start
+├── recommender/     # motorul de recomandare (engine.py): hibrid + dispecer
+└── frontend/        # aplicația Streamlit, posterele și maparea TMDB
 
-## Date finale
+data/final/          # catalogul, ratingurile și fișierele de legătură
+reports/figures/     # grafice din analiza datelor
+```
+
+Componente principale:
+
+| Fișier | Rol |
+|---|---|
+| `src/recommender/engine.py` | Cele trei strategii de recomandare + dispecerul automat. Reutilizează strategiile cold-start. |
+| `src/cold_start/recommendations.py` | Strategiile cold-start (user și item), format comun de rezultat. |
+| `src/cold_start/prepare_ratings.py` | Selecția ratingurilor de importat și a filmelor cold-start. |
+| `src/cold_start/import_ratings.py` | Importul ratingurilor în Recombee. |
+| `src/cold_start/import_popularity.py` | Adaugă proprietățile de popularitate (`weighted_rating`). |
+| `src/frontend/app.py` | Interfața Streamlit cu trei moduri de demonstrație. |
+| `src/frontend/posters.py` | Rezolvarea posterelor (TMDB sau placeholder). |
+| `src/frontend/build_tmdb_map.py` | Construiește maparea `movieId -> tmdbId` pentru subset. |
+
+## Date
+
+Proiectul utilizează un subset MovieLens 32M, obținut prin eșantionare aleatorie stratificată proporțională după ratingul mediu și popularitate.
+
+| Indicator | Valoare |
+|---|---:|
+| Filme | 5.000 |
+| Filme cu atribute generate de LLM | 4.993 (99,86%) |
+| Ratinguri importate în Recombee | 80.000 |
+
+Fișierele din `data/final/`:
 
 | Fișier | Descriere |
 |---|---|
-| `movies_enriched.csv` | Catalogul de filme cu metadate originale și atribute semantice. |
-| `ratings_subset.csv.gz` | Ratingurile disponibile pentru catalogul selectat. |
+| `movies_enriched.csv` | Catalogul celor 5.000 de filme, cu metadate și atribute semantice. |
+| `ratings_subset.csv.gz` | Ratingurile subsetului, comprimate. |
 | `selected_movie_ids.csv` | Identificatorii filmelor selectate. |
-| `recombee_ratings.csv` | Ratingurile selectate pentru integrarea Recombee. |
-| `cold_start_items.csv` | Filmele identificate pentru scenariile item cold-start. |
+| `movie_links.csv` | Maparea `movieId -> imdbId/tmdbId`, pentru postere. |
 | `MOVIELENS_LICENSE.txt` | Licența datasetului original. |
 
-## Documentație și securitate
+## Instalare
 
-Metodologia proiectului este descrisă în `docs/methodology.md`.
+```bash
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+pip install -r requirements.txt
+```
 
-Credențialele API și fișierele intermediare sunt excluse din versionare.
+Configurarea `.env` (vezi `.env.example`):
 
-## Sursa datelor și licențiere
+```
+RECOMBEE_DB_NAME=upb-univ-prod
+RECOMBEE_PRIVATE_TOKEN=<token-ul tău>
+RECOMBEE_REGION=eu-west
+TMDB_API_KEY=<opțional, pentru postere reale>
+```
 
-Datele provin din [MovieLens 32M](https://grouplens.org/datasets/movielens/32m/), furnizat de GroupLens Research, University of Minnesota.
+Fără `TMDB_API_KEY`, frontend-ul afișează postere placeholder.
 
-Datele sunt utilizate în scop academic, conform condițiilor de licențiere disponibile în `data/final/MOVIELENS_LICENSE.txt`.
+## Rularea demo-ului
 
-**Referință bibliografică:**
+```bash
+streamlit run src/frontend/app.py
+```
 
-Harper, F. M., & Konstan, J. A. (2015). The MovieLens Datasets: History and Context. ACM Transactions on Interactive Intelligent Systems, 5(4), 19:1–19:19. https://doi.org/10.1145/2827872
+Se deschide în browser pe `http://localhost:8501`. Trei taburi:
+
+- **👤 Pentru tine** — introdu un ID de utilizator; sistemul alege automat recomandări personalizate (cu istoric) sau cold-start (fără istoric).
+- **🎞️ Filme similare** — alege un film; vezi filme similare pe conținut (și item cold-start).
+- **🔬 Cum funcționează** — demonstrează, una lângă alta, semnalul content-based și pe cel colaborativ.
+
+ID-uri de utilizator cu istoric bogat pentru demo: `173499`, `67382`.
+
+## Reproducerea pipeline-ului
+
+Ordinea scripturilor (necesită datasetul MovieLens 32M în `data/dataset_full/ml-32m/` și cheile în `.env`):
+
+```bash
+# 1. Date și analiză
+python src/data/analyze_dataset.py
+python src/data/preprocess.py
+python src/data/dataset_graphics.py
+
+# 2. Îmbogățire semantică (Gemini Batch API)
+#    vezi src/enrichment/
+
+# 3. Integrare Recombee
+python src/recombee/properties.py          # definește proprietățile
+python src/recombee/import_catalog.py --all # urcă catalogul
+python src/cold_start/prepare_ratings.py    # pregătește ratingurile
+python src/cold_start/import_ratings.py     # urcă ratingurile
+python src/cold_start/import_popularity.py  # adaugă popularitatea
+
+# 4. Postere pentru frontend
+python src/frontend/build_tmdb_map.py
+```
+
+> Notă: căile din secțiunea de reproducere presupun reorganizarea folderelor `data/` și `recombee/`. Scripturile de pregătire a datelor și de integrare Recombee pot fi încă în `src/` rădăcină până la reorganizarea completă.
+
+## Tehnologii
+
+- Python, Pandas, NumPy, Scikit-learn, Matplotlib
+- Google Gemini (îmbogățire semantică)
+- Recombee API (motorul de recomandare)
+- Streamlit (frontend)
+- TMDB API (postere)
+
+## Securitate și licențiere
+
+Cheile API, datasetul original și rezultatele intermediare sunt excluse din versionare (`.gitignore`).
+
+Datele provin din MovieLens 32M, furnizat de GroupLens Research, University of Minnesota, și sunt distribuite conform licenței originale (`data/final/MOVIELENS_LICENSE.txt`).
+
+Harper, F. M., & Konstan, J. A. (2015). The MovieLens Datasets: History and Context. ACM TiiS, 5(4). https://doi.org/10.1145/2827872

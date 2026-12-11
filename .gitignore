@@ -15,6 +15,7 @@ __pycache__/
 # Raw and generated datasets
 data/raw/
 data/processed/
+data/dataset_full/
 
 # IDE
 .vscode/
