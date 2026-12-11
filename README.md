@@ -94,32 +94,6 @@ Se deschide în browser pe `http://localhost:8501`. Trei taburi:
 
 ID-uri de utilizator cu istoric bogat pentru demo: `173499`, `67382`.
 
-## Reproducerea pipeline-ului
-
-Ordinea scripturilor (necesită datasetul MovieLens 32M în `data/dataset_full/ml-32m/` și cheile în `.env`):
-
-```bash
-# 1. Date și analiză
-python src/data/analyze_dataset.py
-python src/data/preprocess.py
-python src/data/dataset_graphics.py
-
-# 2. Îmbogățire semantică (Gemini Batch API)
-#    vezi src/enrichment/
-
-# 3. Integrare Recombee
-python src/recombee/properties.py          # definește proprietățile
-python src/recombee/import_catalog.py --all # urcă catalogul
-python src/cold_start/prepare_ratings.py    # pregătește ratingurile
-python src/cold_start/import_ratings.py     # urcă ratingurile
-python src/cold_start/import_popularity.py  # adaugă popularitatea
-
-# 4. Postere pentru frontend
-python src/frontend/build_tmdb_map.py
-```
-
-> Notă: căile din secțiunea de reproducere presupun reorganizarea folderelor `data/` și `recombee/`. Scripturile de pregătire a datelor și de integrare Recombee pot fi încă în `src/` rădăcină până la reorganizarea completă.
-
 ## Tehnologii
 
 - Python, Pandas, NumPy, Scikit-learn, Matplotlib
