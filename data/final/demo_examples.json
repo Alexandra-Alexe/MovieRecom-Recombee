@@ -1,0 +1,72 @@
+{
+  "users": [
+    {
+      "id": "90166",
+      "label": "drama, mystery, fantasy"
+    },
+    {
+      "id": "20734",
+      "label": "comedy, action, sci-fi"
+    }
+  ],
+  "movies": [
+    {
+      "id": "318",
+      "title": "Shawshank Redemption, The (1994)"
+    },
+    {
+      "id": "4993",
+      "title": "Lord of the Rings: The Fellowship of the Ring, The (2001)"
+    },
+    {
+      "id": "5952",
+      "title": "Lord of the Rings: The Two Towers, The (2002)"
+    },
+    {
+      "id": "4226",
+      "title": "Memento (2000)"
+    },
+    {
+      "id": "99114",
+      "title": "Django Unchained (2012)"
+    },
+    {
+      "id": "7361",
+      "title": "Eternal Sunshine of the Spotless Mind (2004)"
+    },
+    {
+      "id": "2858",
+      "title": "American Beauty (1999)"
+    },
+    {
+      "id": "1198",
+      "title": "Raiders of the Lost Ark (Indiana Jones and the Raiders of the Lost Ark) (1981)"
+    }
+  ],
+  "cold_movies": [
+    {
+      "id": "75",
+      "title": "Big Bully (1996)"
+    },
+    {
+      "id": "108",
+      "title": "Catwalk (1996)"
+    },
+    {
+      "id": "124",
+      "title": "Star Maker, The (Uomo delle stelle, L') (1995)"
+    },
+    {
+      "id": "128",
+      "title": "Jupiter's Wife (1994)"
+    },
+    {
+      "id": "192",
+      "title": "The Show (1995)"
+    },
+    {
+      "id": "251",
+      "title": "Hunted, The (1995)"
+    }
+  ]
+}
