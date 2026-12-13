@@ -10,7 +10,7 @@ Sistem hibrid de recomandare de filme bazat pe Recombee, îmbogățit cu atribut
   - **Personalizată (hibridă)** — pentru utilizatori cu istoric; folosește comportamentul și conținutul împreună (`recombee:personal`).
   - **User cold-start** — pentru utilizatori fără istoric; filme populare și bine cotate, după un rating ponderat bayesian.
   - **Content-based / item cold-start** — filme similare pe baza atributelor (inclusiv cele LLM), prin `recombee:similar-properties`; funcționează și pentru filme fără niciun rating.
-- Frontend Streamlit cu postere de filme (TMDB), pentru demonstrație live.
+- Interfață web (backend FastAPI + frontend HTML/CSS/JS) cu postere de filme (TMDB), pentru demonstrație live.
 
 Recombee folosește implicit un ansamblu de filtrare colaborativă și recomandare pe conținut, deci sistemul este hibrid: atributele generate de LLM constituie partea de conținut.
 
@@ -22,8 +22,10 @@ src/
 ├── enrichment/      # generarea atributelor semantice cu Gemini (Batch API)
 ├── cold_start/      # import ratinguri + popularitate, strategii cold-start
 ├── recommender/     # motorul de recomandare (engine.py): hibrid + dispecer
-└── frontend/        # aplicația Streamlit, posterele și maparea TMDB
+├── api/             # backend FastAPI (servește și frontend-ul web)
+└── frontend/        # posterele, maparea TMDB și interfața web (web/)
 
+scripts/             # utilitare (ex. alegerea exemplelor pentru demo)
 data/final/          # catalogul, ratingurile și fișierele de legătură
 reports/figures/     # grafice din analiza datelor
 ```
@@ -37,9 +39,11 @@ Componente principale:
 | `src/cold_start/prepare_ratings.py` | Selecția ratingurilor de importat și a filmelor cold-start. |
 | `src/cold_start/import_ratings.py` | Importul ratingurilor în Recombee. |
 | `src/cold_start/import_popularity.py` | Adaugă proprietățile de popularitate (`weighted_rating`). |
-| `src/frontend/app.py` | Interfața Streamlit cu trei moduri de demonstrație. |
+| `src/api/main.py` | Backend FastAPI: endpoint-urile de recomandare + explicații; servește frontend-ul web. |
+| `src/frontend/web/` | Interfața web (`index.html`, `style.css`, `app.js`) cu trei moduri de demonstrație. |
 | `src/frontend/posters.py` | Rezolvarea posterelor (TMDB sau placeholder). |
 | `src/frontend/build_tmdb_map.py` | Construiește maparea `movieId -> tmdbId` pentru subset. |
+| `scripts/find_demo_examples.py` | Alege utilizatori și filme bune pentru demo. |
 
 ## Date
 
@@ -80,26 +84,12 @@ TMDB_API_KEY=<opțional, pentru postere reale>
 
 Fără `TMDB_API_KEY`, frontend-ul afișează postere placeholder.
 
-## Rularea demo-ului
-
-```bash
-streamlit run src/frontend/app.py
-```
-
-Se deschide în browser pe `http://localhost:8501`. Trei taburi:
-
-- **👤 Pentru tine** — introdu un ID de utilizator; sistemul alege automat recomandări personalizate (cu istoric) sau cold-start (fără istoric).
-- **🎞️ Filme similare** — alege un film; vezi filme similare pe conținut (și item cold-start).
-- **🔬 Cum funcționează** — demonstrează, una lângă alta, semnalul content-based și pe cel colaborativ.
-
-ID-uri de utilizator cu istoric bogat pentru demo: `173499`, `67382`.
-
 ## Tehnologii
 
 - Python, Pandas, NumPy, Scikit-learn, Matplotlib
 - Google Gemini (îmbogățire semantică)
 - Recombee API (motorul de recomandare)
-- Streamlit (frontend)
+- FastAPI (backend) + HTML/CSS/JS (frontend web)
 - TMDB API (postere)
 
 ## Securitate și licențiere
