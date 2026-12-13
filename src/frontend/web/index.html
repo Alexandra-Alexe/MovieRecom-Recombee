@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistem recomandare filme</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="brand">Sistem recomandare filme</div>
+  <div class="tabs" role="tablist">
+    <button class="tab on" role="tab" aria-selected="true" data-view="user">Pentru tine</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="similar">Filme similare</button>
+  </div>
+</header>
+
+<main>
+<section id="view-user">
+  <div class="hero">
+    <div class="bg" id="user-bg"></div><div class="fade"></div>
+    <div class="hero-text" id="user-summary"><div class="lab">Hibrid · user cold-start</div><h1>Alege un utilizator</h1></div>
+    <form class="ctl" id="form-user">
+      <div><span class="fl">Alege un utilizator</span><div class="pills" id="user-pills"></div></div>
+      <div><label class="fl" for="uid">sau introdu un ID</label><input class="in" id="uid" autocomplete="off" value="173499"></div>
+      <div><label class="fl" for="ucount">Număr de recomandări: <output id="ucount-out">10</output></label>
+        <input id="ucount" type="range" min="5" max="20" step="1" value="10"></div>
+      <button class="btn" type="submit">Recomandă</button>
+    </form>
+  </div>
+  <div id="rows-user" aria-live="polite"></div>
+</section>
+
+<section id="view-similar" hidden>
+  <div class="hero">
+    <div class="bg" id="sim-bg"></div><div class="fade"></div>
+    <div class="hero-text" id="sim-summary"><div class="lab">Content-based · item cold-start</div><h1>Alege un film</h1></div>
+    <form class="ctl" id="form-sim">
+      <div class="combo"><label class="fl" for="q">Film sursă</label>
+        <input class="in" id="q" autocomplete="off" placeholder="Caută un film…" role="combobox" aria-expanded="false" aria-controls="sug">
+        <ul id="sug" role="listbox" hidden></ul></div>
+      <div><span class="fl">Exemple rapide</span><div class="pills" id="movie-pills"></div></div>
+      <div><label class="fl" for="scount">Număr de recomandări: <output id="scount-out">10</output></label>
+        <input id="scount" type="range" min="5" max="20" step="1" value="10"></div>
+      <label class="chk"><input type="checkbox" id="unrated"> Doar filme fără ratinguri (item cold-start)</label>
+      <button class="btn" type="submit">Găsește filme similare</button>
+    </form>
+  </div>
+  <div id="rows-sim" aria-live="polite"></div>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
