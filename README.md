@@ -1,6 +1,6 @@
 # MovieRecom-Recombee
 
-Sistem hibrid de recomandare de filme bazat pe Recombee, îmbogățit cu atribute semantice generate de un model lingvistic (Google Gemini). Proiectul combină filtrarea colaborativă (comportamentul utilizatorilor) cu recomandarea pe conținut (atributele filmelor), inclusiv tratarea cazurilor cold-start, și oferă o interfață de demonstrație în Streamlit.
+Sistem hibrid de recomandare de filme bazat pe Recombee, îmbogățit cu atribute semantice generate de un model lingvistic (Google Gemini). Proiectul combină filtrarea colaborativă (comportamentul utilizatorilor) cu recomandarea pe conținut (atributele filmelor), inclusiv tratarea cazurilor cold-start, și oferă o interfață de demonstrație implementată folosind HTML, CSS și FastAPI .
 
 ## Ce face proiectul
 
